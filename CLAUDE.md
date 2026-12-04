@@ -208,7 +208,7 @@ No `.env` or `.env.example`; nothing to configure. Variables read at runtime:
 | `SHELL`                      | the launched `sh -c`                            | Shell kept open after ssh exits, default `/bin/sh`             |
 | `BW_SESSION`                 | the `bw` CLI, inherited                         | Session key of the unlocked vault, for `import-bitwarden`      |
 
-Linux `sitemanager.xml` lookup order: `~/.filezilla/`, `$XDG_CONFIG_HOME/filezilla/`, `~/.var/app/org.filezillaproject.Filezilla/config/filezilla/` (Flatpak). If none exists, the XDG path is returned: `main()` reports it as not found, and `import-bitwarden` creates the file there.
+Linux `sitemanager.xml` lookup order: `~/.filezilla/`, `$XDG_CONFIG_HOME/filezilla/`, `~/.config/filezilla/` (only differs from the previous one when `XDG_CONFIG_HOME` is set), `~/.var/app/org.filezillaproject.Filezilla/config/filezilla/` (Flatpak). If none exists, the XDG path is returned: `main()` reports it as not found, and `import-bitwarden` creates the file there.
 
 External dependencies: an OpenSSH client for `connect` (PATH first; on Windows also `Sysnative`/`System32\OpenSSH`, Git for Windows, `Program Files\OpenSSH`); a FileZilla `sitemanager.xml` with at least one site, except for `import-bitwarden`; the Bitwarden CLI (`bw`, on PATH), logged in and unlocked, for `import-bitwarden`; on Linux, `xclip` or `wl-clipboard` for the clipboard copy (optional for `connect`, required for `copy-password`); network access to the servers for the `failed-connection` and `divergent-passwords` criteria of `clean` and for `deploy-key`; `tasklist` (Windows) or `pgrep` (Linux) to detect a running FileZilla before `clean` writes (optional: without it, `clean` warns that it cannot tell).
 

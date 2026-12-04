@@ -54,6 +54,27 @@ class GetSitemanagerPathTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": xdg}):
             self.assertEqual(sitemanager.get_sitemanager_path(), expected)
 
+    def test_falls_back_to_default_config_dir_when_xdg_config_home_differs(self):
+        default = os.path.join(self.home, ".config", "filezilla", "sitemanager.xml")
+        _touch(default)
+        xdg = os.path.join(self.home, "custom-config")
+        with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": xdg}):
+            self.assertEqual(sitemanager.get_sitemanager_path(), default)
+
+    def test_prefers_xdg_config_home_over_default_config_dir(self):
+        _touch(os.path.join(self.home, ".config", "filezilla", "sitemanager.xml"))
+        xdg = os.path.join(self.home, "custom-config")
+        expected = os.path.join(xdg, "filezilla", "sitemanager.xml")
+        _touch(expected)
+        with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": xdg}):
+            self.assertEqual(sitemanager.get_sitemanager_path(), expected)
+
+    def test_defaults_to_xdg_config_home_when_nothing_exists(self):
+        xdg = os.path.join(self.home, "custom-config")
+        expected = os.path.join(xdg, "filezilla", "sitemanager.xml")
+        with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": xdg}):
+            self.assertEqual(sitemanager.get_sitemanager_path(), expected)
+
     def test_prefers_legacy_dir_over_xdg(self):
         legacy = os.path.join(self.home, ".filezilla", "sitemanager.xml")
         _touch(legacy)

@@ -235,6 +235,7 @@ def get_sitemanager_path() -> str:
     candidates = [
         os.path.join(home, ".filezilla", "sitemanager.xml"),  # legacy, FileZilla still prefers it when present
         os.path.join(xdg_config, "filezilla", "sitemanager.xml"),
+        os.path.join(home, ".config", "filezilla", "sitemanager.xml"),
         os.path.join(home, ".var", "app", "org.filezillaproject.Filezilla", "config", "filezilla", "sitemanager.xml"),
     ]
     for path in candidates:
