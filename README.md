@@ -11,7 +11,7 @@ FileZilla Companion is a smoll tool that enhances the user experience of FileZil
 
 ## Installation
 
-The package is installed in editable mode from the cloned repository, so a `git pull` is enough to update it.
+The package is installed in editable mode from the cloned repository, so a `git pull` is enough to update it, unless it changes `pyproject.toml` (a new dependency or command): run the install command again then.
 
 ### Windows
 
@@ -35,6 +35,8 @@ The package is installed in editable mode from the cloned repository, so a `git 
 
 Debian 11 (bullseye) and later. Debian has no `python` command and blocks system-wide `pip install` (PEP 668), so the package goes in a virtual environment.
 
+Install and run it as the user whose FileZilla sites you manage, not as root: `sitemanager.xml` and the keys of `--deploy-key` are looked up in the home directory of the user running the command, `/root` for root. A `pip install` run as root in your clone also leaves root-owned files in the repository and in `.venv` that make your next one fail; `sudo chown -R "$USER": .` from the repository root repairs it. Only the link of step 3 needs `sudo`.
+
 1. Install the system packages:
     ```sh
     sudo apt install python3 python3-venv openssh-client xclip
@@ -50,13 +52,21 @@ Debian 11 (bullseye) and later. Debian has no `python` command and blocks system
     ```
     Upgrading pip is required on Debian 11: its pip 20.3 cannot install a `pyproject.toml`-only package in editable mode.
 
+3. Optionally, make the command available from any directory. Run this from the repository root, as in step 2: from anywhere else, `$PWD` points to the wrong directory and the link leads nowhere (`filezilla-companion: command not found`).
+    ```sh
+    sudo ln -s "$PWD/.venv/bin/filezilla-companion" /usr/local/bin/filezilla-companion
+    ```
+    The link runs the virtual environment's Python from anywhere and keeps working after a `git pull`; recreating or moving `.venv` breaks it. Without `sudo`, put the link in `~/.local/bin` instead: Debian's default `~/.profile` adds that directory to PATH at login once it exists.
+
 ## Usage
 
 ```sh
 # Windows
 filezilla-companion
-# Debian
+# Debian, from the repository root
 .venv/bin/filezilla-companion
+# Debian, from anywhere once linked (installation step 3)
+filezilla-companion
 ```
 
 Without argument, a menu asks which command to run. Pass a command's flag to skip the menu:
