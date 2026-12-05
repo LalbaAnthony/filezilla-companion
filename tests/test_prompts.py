@@ -6,9 +6,11 @@ from InquirerPy.prompts.fuzzy import InquirerPyFuzzyControl
 from InquirerPy.separator import Separator
 from filezilla_companion import prompts
 from filezilla_companion.commands import COMMANDS
+from filezilla_companion.commands.export_ssh_config import HostExport
 from filezilla_companion.criteria import CRITERIA
 from filezilla_companion.criteria.base import Remove, Rename
 from filezilla_companion.filezilla.server import Server
+from filezilla_companion.ssh_config import HostEntry
 from filezilla_companion.ssh_keys import PublicKey
 
 
@@ -46,6 +48,7 @@ class PromptsTest(unittest.TestCase):
                 "Copy a server password (--copy-password)",
                 "Deploy an SSH key to servers (--deploy-key)",
                 "List servers (--list)",
+                "Export servers to ~/.ssh/config (--export-ssh-config)",
                 "Clean up the site manager (--clean)",
                 "Import sites from Bitwarden (--import-bitwarden)",
             ],
@@ -147,6 +150,27 @@ class CheckboxPromptsTest(unittest.TestCase):
             (rename_choice["name"], rename_choice["enabled"]),
             ('Rename prod (deploy@example.com:22) to "prod (deploy@example.com)": name shared with another site', False),
         )
+
+    def test_select_exports_checks_every_site_and_keeps_the_export_objects(self):
+        server = Server("prod", "example.com", 22, 1, "deploy")
+        exports = [
+            HostExport(server, HostEntry("prod", "example.com", "deploy", 22)),
+            HostExport(server, HostEntry("prod-2", "example.com", "deploy", 22)),
+        ]
+        self.checkbox.return_value.execute.return_value = []
+
+        self.assertEqual(prompts.select_exports(exports), [])
+
+        choices = self._processed_choices()
+        self.assertEqual(
+            [choice["name"] for choice in choices],
+            ["prod: prod (deploy@example.com:22)", "prod-2: prod (deploy@example.com:22)"],
+        )
+        self.assertTrue(all(choice["enabled"] for choice in choices))
+        for choice, export in zip(choices, exports):
+            self.assertIs(choice["value"], export)
+        # An empty selection leaves the file unchanged, so it is accepted.
+        self.assertNotIn("validate", self.checkbox.call_args.kwargs)
 
 
 if __name__ == "__main__":

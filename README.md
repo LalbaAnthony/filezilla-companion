@@ -1,6 +1,6 @@
 # FileZilla Companion
 
-FileZilla Companion is a smoll tool that enhances the user experience of FileZilla by providing quick access to the sites saved in the FileZilla site manager. Its main command lets users select a server and automatically opens a terminal window to connect via SSH, copying the password to the clipboard for convenience. It can also clean up the site manager by finding duplicated, broken or ambiguous sites, import FTP and SFTP sites from a Bitwarden vault, and deploy an SSH key to the servers of your choice.
+FileZilla Companion is a smoll tool that enhances the user experience of FileZilla by providing quick access to the sites saved in the FileZilla site manager. Its main command lets users select a server and automatically opens a terminal window to connect via SSH, copying the password to the clipboard for convenience. It can also clean up the site manager by finding duplicated, broken or ambiguous sites, import FTP and SFTP sites from a Bitwarden vault, deploy an SSH key to the servers of your choice, and export SFTP sites to `~/.ssh/config`.
 
 ## Requirements
 
@@ -61,14 +61,15 @@ filezilla-companion
 
 Without argument, a menu asks which command to run. Pass a command's flag to skip the menu:
 
-| Flag                 | Command                                                                                                          |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `--connect`          | Select a server, copy its password to the clipboard and open an SSH session to it in a new terminal window.      |
-| `--copy-password`    | Select a server among those with a saved password (FTP servers included) and copy its password to the clipboard. |
-| `--deploy-key`       | Add an SSH public key to the servers you select, then switch their sites to it. See below.                      |
-| `--list`             | Print every saved server as `name (user@host:port)`.                                                             |
-| `--clean`            | Find duplicated, broken or ambiguous sites and remove or rename the ones you confirm. See below.                 |
-| `--import-bitwarden` | Add the FTP and SFTP sites of your Bitwarden vault, or update the ones added before. See below.                  |
+| Flag                  | Command                                                                                                          |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `--connect`           | Select a server, copy its password to the clipboard and open an SSH session to it in a new terminal window.      |
+| `--copy-password`     | Select a server among those with a saved password (FTP servers included) and copy its password to the clipboard. |
+| `--deploy-key`        | Add an SSH public key to the servers you select, then switch their sites to it. See below.                      |
+| `--list`              | Print every saved server as `name (user@host:port)`.                                                             |
+| `--export-ssh-config` | Write the SFTP sites you keep checked to `~/.ssh/config`, so `ssh <alias>` reaches them. See below.              |
+| `--clean`             | Find duplicated, broken or ambiguous sites and remove or rename the ones you confirm. See below.                 |
+| `--import-bitwarden`  | Add the FTP and SFTP sites of your Bitwarden vault, or update the ones added before. See below.                  |
 
 `filezilla-companion --help` lists the available flags. Without `sitemanager.xml`, or without any valid site in it, the menu only offers the commands that work without saved sites, i.e. the Bitwarden import.
 
@@ -149,6 +150,32 @@ Keep in mind:
 - SFTP host keys are not verified: the saved credentials go to whatever answers at the address, like the failed connection test of `--clean`.
 - Ctrl+C during the deployment stops at once: a server may keep a key that was added but not tested. `sitemanager.xml` is not changed.
 - Close FileZilla before writing the changes, as with `--clean`.
+
+### Exporting to ~/.ssh/config
+
+`--export-ssh-config` writes your SFTP sites to the OpenSSH client configuration, `~/.ssh/config` (`%USERPROFILE%\.ssh\config` on Windows), so `ssh`, `scp` or `git` reach them by alias without FileZilla.
+
+1. Every SFTP site is listed in one checklist, all checked, as `alias: name (user@host:port)`. Uncheck the ones to leave out. FTP sites are not offered.
+2. Check the recap, then confirm. Nothing is written until you confirm. The previous file is then saved next to it as `config.<timestamp>.bak`, or, without any `~/.ssh/config` yet, the file is created (on Debian, readable by you only).
+
+Each site becomes a `Host` section:
+
+| Setting                              | Value                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Host`                               | The alias: the site name lowercased, accents removed, and every run of characters other than letters, digits and dots replaced by `-`, so `Prod Web` becomes `prod-web`. A site without a name uses its host. When several sites get the same alias, the next ones get `-2`, `-3`... Aliases are computed over every SFTP site, so unchecking one does not rename the others. |
+| `HostName`, `User`, `Port`           | The site's host, user and port.                                                                                                                                                                                                                                                                                                                                               |
+| `IdentityFile`, `IdentitiesOnly yes` | For a key file logon: the key file, which ssh then offers alone. A PuTTY `.ppk` key, which OpenSSH cannot read, or a missing key file is left out with a warning, and ssh falls back to your default keys and agent.                                                                                                                                                          |
+
+Passwords are not exported: `~/.ssh/config` cannot hold them, so ssh asks for them. `--connect` copies one to the clipboard.
+
+The sections are written between a `# BEGIN filezilla-companion` and a `# END filezilla-companion` line, in a block appended at the end of the file. The next export replaces that block where it is, and only it: a site no longer exported leaves the block, which the recap lists, and your own lines are never changed. Edits inside the block are lost at the next export.
+
+Keep in mind:
+
+- For each option, ssh keeps the first value it reads: sections placed before the block, like a `Host *` that sets `User`, take precedence over the exported values. The recap warns when an exported alias is also defined elsewhere in the file.
+- Sites whose host or user holds a space, a quote, `#`, `%` or `\\` are skipped with a warning: the OpenSSH versions in use read such values differently.
+- A symlinked `~/.ssh/config`, e.g. from a dotfiles repository, is written through the link: the file it points to changes, and its backup is saved next to it.
+- When the file holds a `# BEGIN filezilla-companion` line without its `# END` line, or several blocks, the command stops before the checklist: fix the markers by hand.
 
 ## Tests
 

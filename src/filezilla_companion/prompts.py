@@ -6,6 +6,7 @@ from filezilla_companion.filezilla.server import Server
 if TYPE_CHECKING:
     # Type-only imports: command modules import this one, so a runtime import would be circular.
     from filezilla_companion.commands.base import Command
+    from filezilla_companion.commands.export_ssh_config import HostExport
     from filezilla_companion.criteria.base import Action, Criterion
     from filezilla_companion.ssh_keys import PublicKey
 
@@ -55,6 +56,16 @@ def select_criteria(criteria: List["Criterion"]) -> List["Criterion"]:
         invalid_message="please select at least one criterion",
         choices=[{"name": criterion.label, "value": criterion, "enabled": True} for criterion in criteria],
         validate=lambda result: len(result) > 0,
+        max_height="100%"
+    ).execute()
+
+def select_exports(exports: List["HostExport"]) -> List["HostExport"]:
+    """Prompt the user to check the sites to export, all checked by default. The result may be empty."""
+    # Dicts, not Choice objects, for the same reason as in select_actions().
+    return inquirer.checkbox(
+        message="Select the servers to export:",
+        instruction="(use `space` to toggle and `enter` to confirm)",
+        choices=[{"name": export.label, "value": export, "enabled": True} for export in exports],
         max_height="100%"
     ).execute()
 
