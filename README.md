@@ -111,7 +111,41 @@ FileZilla's `sitemanager.xml` is read from `%APPDATA%\FileZilla` on Windows. On 
 
 ### Importing from Bitwarden
 
-`--import-bitwarden` adds the FTP and SFTP sites stored in your Bitwarden vault to the site manager, and updates the ones it added before. It never removes a site. It needs the Bitwarden CLI and an unlocked vault: run `bw login` once, then `bw unlock`, and set the `BW_SESSION` environment variable to the session key it prints. The command first syncs the vault; when that fails (e.g. offline), it warns and uses the CLI's local copy.
+`--import-bitwarden` adds the FTP and SFTP sites stored in your Bitwarden vault to the site manager, and updates the ones it added before. It never removes a site. It needs the Bitwarden CLI and an unlocked vault, whose session key is read from the `BW_SESSION` environment variable.
+
+Run `bw login` once. Then, for each import, unlock the vault and run the command in the same terminal. `bw unlock --raw` asks for the master password and prints only the session key, which goes straight into the variable.
+
+PowerShell:
+
+```powershell
+$env:BW_SESSION = bw unlock --raw
+python -m filezilla_companion --import-bitwarden
+
+# Afterwards: invalidate the session key and remove it from the terminal
+bw lock
+Remove-Item Env:BW_SESSION
+```
+
+Bash (`.venv/bin/filezilla-companion` from the repository root if the command is not linked):
+
+```bash
+export BW_SESSION="$(bw unlock --raw)"
+python -m filezilla_companion --import-bitwarden
+
+# Afterwards: invalidate the session key and remove it from the terminal
+bw lock
+unset BW_SESSION
+```
+
+In Bash, the variable can also be set for the import alone:
+
+```bash
+BW_SESSION="$(bw unlock --raw)" python -m filezilla_companion --import-bitwarden
+```
+
+With a session key you already have, use `$env:BW_SESSION = "<session key>"` in PowerShell or `export BW_SESSION="<session key>"` in Bash. The key then stays in the shell history, and it gives access to the vault until the next `bw lock` or `bw unlock`.
+
+The command first syncs the vault; when that fails (e.g. offline), it warns and uses the CLI's local copy.
 
 Every Login item with an FTP or SFTP URI is imported:
 
